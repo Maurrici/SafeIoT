@@ -41,23 +41,11 @@ class ConnectActivity : AppCompatActivity() {
     private val connectionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == BleForegroundService.ACTION_GATT_CONNECTED) {
-
-                // ➡️ VERIFICAÇÃO CHAVE: Só inicia se a MainActivity NÃO estiver rodando
                 if (!MainActivity.isRunning) {
-
                     val mainIntent = Intent(context, MainActivity::class.java)
-
-                    // Não é estritamente necessário, mas pode ajudar a garantir que a pilha está limpa
-                    // se o BroadcastReceiver fosse global (mas aqui não é o caso).
-                    // mainIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
                     startActivity(mainIntent)
-
-                    // Fecha a ConnectActivity, pois a conexão foi estabelecida
                     finish()
                 } else {
-                    // A MainActivity JÁ está aberta e visível (isRunning é true).
-                    // Apenas feche a ConnectActivity, mas sem iniciar a MainActivity.
                     Log.d(TAG, "MainActivity já está visível. Fechando ConnectActivity.")
                     finish()
                 }

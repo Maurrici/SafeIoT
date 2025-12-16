@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lvDataLog: ListView
     private val dataLogList = mutableListOf<String>()
     private lateinit var dataAdapter: ArrayAdapter<String>
+    private var fileNumber = System.currentTimeMillis()
 
     private val REQUEST_CODE_BLE_PERMISSIONS = 1001
 
@@ -49,8 +50,9 @@ class MainActivity : AppCompatActivity() {
                 Log.i(TAG, "Data received in UI: $payloadJson")
                 val timestamp = android.text.format.DateFormat.format("HH:mm:ss", System.currentTimeMillis())
                 dataLogList.add("[$timestamp] $payloadJson")
+                //CsvDataUtil.appendData(timestamp.toString(), payloadJson)
 
-                if (dataLogList.size > 50) {
+                if (dataLogList.size > 10) {
                     dataLogList.removeAt(0)
                 }
 
@@ -83,7 +85,9 @@ class MainActivity : AppCompatActivity() {
         btnToogleMqtt.setOnClickListener {
             if (MqttUtil.isMqttPublishingEnabled) {
                 MqttUtil.disablePublishing()
+                //fileNumber = System.currentTimeMillis()
             } else {
+                //CsvDataUtil.createNewLogFile(applicationContext, fileNumber)
                 MqttUtil.enablePublishing()
             }
             MqttUtil.updateButtonText(btnToogleMqtt)

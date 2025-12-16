@@ -25,8 +25,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.ahriados.safeiot.R
+import com.ahriados.safeiot.database.LocalDataBase
 import com.ahriados.safeiot.ui.ConnectActivity
 import com.ahriados.safeiot.util.MqttUtil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class BleForegroundService : Service() {
@@ -49,11 +55,18 @@ class BleForegroundService : Service() {
     private var bluetoothGatt: BluetoothGatt? = null
     private var bluetoothAdapter: BluetoothAdapter? = null
     private var mqttManager: MqttClientService? = null
+    private val MIN_UPDATE_INTERVAL_MS = 40L
+    private var lastUpdateTime = 0L
+
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
+    private var cachedPatientId: String? = null
 
     override fun onCreate() {
         super.onCreate()
         bluetoothAdapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         createNotificationChannel()
+        loadPatientId()
 
         mqttManager = MqttClientService(applicationContext)
         mqttManager?.connect()
@@ -130,7 +143,7 @@ class BleForegroundService : Service() {
             super.onServicesDiscovered(gatt, status)
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 Log.i(TAG, "Serviços descobertos")
-                requestMtuChange(gatt, TARGET_MTU_SIZE)
+                //requestMtuChange(gatt, TARGET_MTU_SIZE)
 
                 updateNotification("Serviços descobertos — solicitando MTU...")
                 LocalBroadcastManager.getInstance(this@BleForegroundService).sendBroadcast(Intent(ACTION_GATT_CONNECTED))
@@ -204,16 +217,45 @@ class BleForegroundService : Service() {
             characteristic: BluetoothGattCharacteristic
         ) {
             super.onCharacteristicChanged(gatt, characteristic)
+            val currentTime = System.currentTimeMillis()
+
+            if (currentTime - lastUpdateTime < MIN_UPDATE_INTERVAL_MS) {
+                Log.d(TAG, "Dado descartado devido ao Rate Limiting.")
+                return
+            }
+
+            lastUpdateTime = currentTime
+
             val data = characteristic.value
             val payloadJson = data?.decodeToString() ?: ""
 
-            Log.i(TAG, "Dado recebido: $payloadJson")
-            updateNotification("Último dado: $payloadJson")
-
             if (payloadJson.isNotEmpty() && MqttUtil.isMqttPublishingEnabled) {
-                mqttManager?.publish(payloadJson)
+                Log.i(TAG, "Dado recebido: $payloadJson")
+                updateNotification("Último dado: $payloadJson")
+
+                serviceScope.launch {
+                    try {
+                        val patientId = cachedPatientId ?: withContext(Dispatchers.IO) {
+                            val user = LocalDataBase.getDatabase(applicationContext).userDao().getAnyUser()
+                            user?.uuid.also { cachedPatientId = it }
+                        }
+
+                        val enrichedPayload = if (patientId != null) {
+                            insertPatientIdToJson(payloadJson, patientId)
+                        } else {
+                            payloadJson
+                        }
+
+                        mqttManager?.publish(enrichedPayload)
+                        Log.d(TAG, "MQTT: Publicação de dado enviada para o IO thread.")
+
+                        broadcastUpdate(data)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "MQTT: Erro ao publicar em background", e)
+                    }
+                }
             }
-            broadcastUpdate(data)
+
         }
     }
 
@@ -276,9 +318,30 @@ class BleForegroundService : Service() {
         }
     }
 
+    private fun loadPatientId() {
+        serviceScope.launch(Dispatchers.IO) {
+            val userDao = LocalDataBase.getDatabase(applicationContext).userDao()
+            val user = userDao.getAnyUser()
+            cachedPatientId = user?.uuid
+        }
+    }
+
+    private fun insertPatientIdToJson(json: String, id: String): String {
+        return try {
+            if (json.trim().startsWith("{")) {
+                "{\"patient_id\":\"$id\", ${json.trim().substring(1)}"
+            } else {
+                json
+            }
+        } catch (e: Exception) {
+            json
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         try {
+            serviceJob.cancel()
             bluetoothGatt?.close()
         } catch (se: SecurityException) {
             Log.e(TAG, "Erro ao fechar GATT: ${se.message}")

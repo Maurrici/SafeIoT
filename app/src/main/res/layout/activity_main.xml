@@ -8,7 +8,7 @@
         android:id="@+id/btnOpenConnect"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Connect / Pair Device" />
+        android:text="Conectar a um dispositivo" />
 
     <Button
         android:id="@+id/btnToogleMqtt"
@@ -40,8 +40,8 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:stackFromBottom="true"
-        android:transcriptMode="alwaysScroll"
+        android:stackFromBottom="false"
+        android:transcriptMode="disabled"
         android:layout_marginBottom="30dp"/>
 
 </LinearLayout>

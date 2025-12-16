@@ -23,9 +23,9 @@ object MqttUtil {
 
     fun updateButtonText(button: Button) {
         button.text = if (isMqttPublishingEnabled) {
-            "Desativar Publicação MQTT"
+            "Encerrar Captura"
         } else {
-            "Ativar Publicação MQTT"
+            "Iniciar Captura"
         }
     }
 }

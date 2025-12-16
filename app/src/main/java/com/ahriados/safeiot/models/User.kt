@@ -22,6 +22,8 @@ data class User(
     var uuid: String = "",
     var name: String = "",
     var email: String = "",
+    var profileType: String = "",
+    var associatedIds: List<String> = emptyList(),
     var bluetoothAddress: String? = null
 )
 

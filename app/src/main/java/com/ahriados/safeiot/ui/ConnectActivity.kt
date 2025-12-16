@@ -6,10 +6,7 @@ import android.bluetooth.BluetoothAdapter
 import android.companion.AssociationRequest
 import android.companion.BluetoothLeDeviceFilter
 import android.companion.CompanionDeviceManager
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.os.Build
@@ -22,7 +19,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.ahriados.safeiot.R
 import com.ahriados.safeiot.database.LocalDataBase
 import com.ahriados.safeiot.models.BluetoothDevice
@@ -37,21 +33,6 @@ class ConnectActivity : AppCompatActivity() {
     private val TAG = "ConnectActivity"
     private lateinit var deviceManager: CompanionDeviceManager
     private lateinit var chooserLauncher: ActivityResultLauncher<IntentSenderRequest>
-
-    private val connectionReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == BleForegroundService.ACTION_GATT_CONNECTED) {
-                if (!MainActivity.isRunning) {
-                    val mainIntent = Intent(context, MainActivity::class.java)
-                    startActivity(mainIntent)
-                    finish()
-                } else {
-                    Log.d(TAG, "MainActivity já está visível. Fechando ConnectActivity.")
-                    finish()
-                }
-            }
-        }
-    }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,10 +56,6 @@ class ConnectActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnPair).setOnClickListener {
             startAssociation()
         }
-
-        LocalBroadcastManager.getInstance(this).registerReceiver(connectionReceiver,
-            IntentFilter(BleForegroundService.ACTION_GATT_CONNECTED)
-        )
     }
 
     private fun startAssociation() {
@@ -108,7 +85,7 @@ class ConnectActivity : AppCompatActivity() {
         }
 
         val deviceFilter = BluetoothLeDeviceFilter.Builder()
-            .setNamePattern(Pattern.compile(""))
+            .setNamePattern(Pattern.compile(".*ESP*"))
             .build()
 
         val request = AssociationRequest.Builder()
@@ -186,7 +163,6 @@ class ConnectActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(connectionReceiver)
     }
 
     companion object {

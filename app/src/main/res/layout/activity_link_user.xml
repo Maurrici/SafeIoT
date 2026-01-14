@@ -1,0 +1,77 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="15dp"
+    android:layout_marginVertical="15dp">
+
+    <TextView
+    android:id="@+id/tv_link_title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Vincular Novo Perfil"
+    android:textSize="22sp"
+    android:textStyle="bold" />
+
+    <TextView
+    android:id="@+id/tv_link_description"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="Digite o e-mail da pessoa que você deseja monitorar ou que irá monitorar você."
+    android:layout_marginTop="8dp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="24dp"
+    android:hint="E-mail do usuário">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/et_search_email"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="textEmailAddress" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <Button
+    android:id="@+id/btn_search"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:text="BUSCAR USUÁRIO" />
+
+    <com.google.android.material.card.MaterialCardView
+    android:id="@+id/card_result"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="32dp"
+    android:visibility="gone"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/tv_found_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Nome do Usuário"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_confirm_link"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="CONFIRMAR VÍNCULO"
+                android:backgroundTint="@color/design_default_color_primary" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

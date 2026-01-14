@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.mpandroidchart)
     implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.swiperefreshlayout)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.ahriados.safeiot.R
 import com.ahriados.safeiot.database.LocalDataBase
 import com.ahriados.safeiot.models.FallRegisterResponse
@@ -47,6 +48,7 @@ class DashboardActivity : AppCompatActivity() {
     private lateinit var btnConnectDevice: Button
     private lateinit var btnAddPatient: Button
     private lateinit var llDashboardActions: LinearLayout
+    private lateinit var swipeRefreshLayout: SwipeRefreshLayout
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +70,17 @@ class DashboardActivity : AppCompatActivity() {
 
         val fallService = RetrofitService.createService(FallService::class.java)
         fallRepository = FallRepository(fallService)
+
+        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout)
+
+        swipeRefreshLayout.setColorSchemeResources(
+            R.color.main,
+            R.color.white
+        )
+
+        swipeRefreshLayout.setOnRefreshListener {
+            loadFallEvents()
+        }
 
         loadUserDataFromDatabase()
     }
@@ -141,14 +154,13 @@ class DashboardActivity : AppCompatActivity() {
             } finally {
                 withContext(Dispatchers.Main) {
                     progressBar.visibility = View.GONE
+                    swipeRefreshLayout.isRefreshing = false
                 }
             }
         }
     }
 
     private fun handleEventClick(event: FallRegisterResponse) {
-        //Toast.makeText(this, "Navegando para o detalhe do registro: ${event.id}", Toast.LENGTH_SHORT).show()
-
         val intent = Intent(this, FallDetailActivity::class.java).apply {
             putExtra("FALL_REGISTER_DETAIL", event)
         }
@@ -170,7 +182,12 @@ class DashboardActivity : AppCompatActivity() {
             btnAddPatient.visibility = View.GONE
 
             btnAddObserver.setOnClickListener {
-                Toast.makeText(this, "Navegar para Adicionar Observador", Toast.LENGTH_SHORT).show()
+                val intent = Intent(this, LinkUserActivity::class.java)
+
+                intent.putExtra("USER_TYPE", profileType)
+                intent.putExtra("USER_ID", userId)
+
+                startActivity(intent)
             }
 
             btnConnectDevice.setOnClickListener {
@@ -184,7 +201,12 @@ class DashboardActivity : AppCompatActivity() {
             btnAddPatient.visibility = View.VISIBLE
 
             btnAddPatient.setOnClickListener {
-                Toast.makeText(this, "Navegar para Adicionar Paciente", Toast.LENGTH_SHORT).show()
+                val intent = Intent(this, LinkUserActivity::class.java)
+
+                intent.putExtra("USER_TYPE", profileType)
+                intent.putExtra("USER_ID", userId)
+
+                startActivity(intent)
             }
         } else {
             llDashboardActions.visibility = View.GONE
